@@ -8,14 +8,29 @@ const pg = require('pg');
 const process = require('process');
 
 const basename = path.basename(__filename);
-const env = process.env.NODE_ENV || 'development';
-const config = require(__dirname + '/../config/config.js')[env];
+
+const configs = require(__dirname + '/../config/config.js');
+
+const env = process.env.VERCEL
+  ? 'production'
+  : (process.env.NODE_ENV || 'development');
+
+const config = configs[env];
+
+if (!config) {
+  throw new Error(`Database configuration for "${env}" not found`);
+}
+
 const db = {};
 
 let sequelize;
 
 if (config.use_env_variable) {
   const connectionUrl = process.env[config.use_env_variable];
+
+  if (!connectionUrl) {
+    throw new Error(`${config.use_env_variable} environment variable is missing`);
+  }
 
   const url = new URL(connectionUrl);
 
